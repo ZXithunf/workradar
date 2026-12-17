@@ -27,11 +27,11 @@ jobs:
             echo "Preview deployments are behind Vercel Authentication; add VERCEL_AUTOMATION_BYPASS_SECRET to test them." >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.url.outputs.base
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.deployment.sha }}
       - if: steps.url.outputs.base
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
