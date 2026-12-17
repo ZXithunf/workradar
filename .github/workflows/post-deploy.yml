@@ -1,46 +1,71 @@
 name: Post-deploy smoke test
 
-# Vercel deploys every push (main → production, other branches → preview)
-# and reports back to GitHub. This runs the e2e suite against the live URL.
+# Vercel deploys every push to main to production. This waits until
+# https://workradar-one.vercel.app serves the pushed commit (read from
+# <meta name="build-sha">), then runs the Playwright suite against it.
+# Previews are tested too if Vercel sends deployment_status events and
+# the VERCEL_AUTOMATION_BYPASS_SECRET repo secret is set.
 on:
+  push:
+    branches: [main]
   deployment_status:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  PROD_URL: https://workradar-one.vercel.app
+
 jobs:
-  smoke:
-    if: github.event.deployment_status.state == 'success'
+  production:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for production to serve this commit
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsSL "$PROD_URL/?nocache=$RANDOM" | grep -o 'name="build-sha" content="[^"]*"' | cut -d'"' -f4 || true)
+            echo "attempt $i: live=${live:-none} want=$GITHUB_SHA"
+            [ "$live" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "Production did not serve $GITHUB_SHA within 10 minutes" >&2; exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          BASE_URL: ${{ env.PROD_URL }}
+      - run: echo "Smoke tests passed against $PROD_URL at ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+
+  preview:
+    if: >-
+      github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment != 'Production'
     runs-on: ubuntu-latest
     env:
-      PRODUCTION: ${{ github.event.deployment.environment == 'Production' }}
       HAS_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
     steps:
-      - name: Pick the URL to test
-        id: url
-        run: |
-          if [ "$PRODUCTION" = "true" ]; then
-            echo "base=https://workradar-one.vercel.app" >> "$GITHUB_OUTPUT"
-          elif [ "$HAS_BYPASS" = "true" ]; then
-            echo "base=${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "Preview deployments are behind Vercel Authentication; add VERCEL_AUTOMATION_BYPASS_SECRET to test them." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - if: steps.url.outputs.base
+      - if: env.HAS_BYPASS != 'true'
+        run: echo "Previews are behind Vercel Authentication; add VERCEL_AUTOMATION_BYPASS_SECRET to test them." >> "$GITHUB_STEP_SUMMARY"
+      - if: env.HAS_BYPASS == 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.deployment.sha }}
-      - if: steps.url.outputs.base
+      - if: env.HAS_BYPASS == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.url.outputs.base
+      - if: env.HAS_BYPASS == 'true'
         run: npm ci && npx playwright install --with-deps chromium
-      - if: steps.url.outputs.base
+      - if: env.HAS_BYPASS == 'true'
         run: npm run test:e2e
         env:
-          BASE_URL: ${{ steps.url.outputs.base }}
+          BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-      - if: steps.url.outputs.base
-        run: echo "Smoke tests passed against ${{ steps.url.outputs.base }}" >> "$GITHUB_STEP_SUMMARY"

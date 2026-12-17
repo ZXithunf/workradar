@@ -18,14 +18,14 @@ push / PR ──► GitHub Actions CI ──► lint ─► unit tests ─► bu
    │
    └──────► Vercel ──► preview deploy (branches) / production deploy (main)
                            │
-                           └──► deployment_status ──► post-deploy smoke test on the live URL
+                           └──► post-deploy: wait for the new build-sha, then e2e on the live URL
 ```
 
 | Piece | File | What it does |
 |---|---|---|
 | CI | `.github/workflows/ci.yml` | On every push (any branch) and fork PRs: ESLint, 21 Vitest unit tests (scoring, buckets, linked-item grouping, search operators, live events), production and single-file builds (uploaded as an artifact), then 7 Playwright tests against `vite preview` |
 | CD | Vercel Git integration + `vercel.json` | Every branch gets a preview URL; merging to `main` deploys to production |
-| Post-deploy | `.github/workflows/post-deploy.yml` | When Vercel reports a successful deployment, runs the Playwright suite against it (production always; previews when the `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret is set, because previews are behind Vercel Authentication) |
+| Post-deploy | `.github/workflows/post-deploy.yml` | On each push to `main`, waits until production serves that commit (the build writes it into `<meta name="build-sha">`), then runs the Playwright suite against https://workradar-one.vercel.app. Previews are tested too if Vercel sends GitHub deployment events and the `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret is set |
 | Updates | `.github/dependabot.yml` | Weekly npm and monthly Actions update PRs |
 
 To make CI a merge gate, turn on branch protection for `main` and require the **Lint, unit tests, build** and **End-to-end (Playwright)** checks.
