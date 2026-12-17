@@ -23,7 +23,7 @@ push / PR ──► GitHub Actions CI ──► lint ─► unit tests ─► bu
 
 | Piece | File | What it does |
 |---|---|---|
-| CI | `.github/workflows/ci.yml` | On every push to `main` and every PR: ESLint, 21 Vitest unit tests (scoring, buckets, linked-item grouping, search operators, live events), production and single-file builds (uploaded as an artifact), then 7 Playwright tests against `vite preview` |
+| CI | `.github/workflows/ci.yml` | On every push (any branch) and fork PRs: ESLint, 21 Vitest unit tests (scoring, buckets, linked-item grouping, search operators, live events), production and single-file builds (uploaded as an artifact), then 7 Playwright tests against `vite preview` |
 | CD | Vercel Git integration + `vercel.json` | Every branch gets a preview URL; merging to `main` deploys to production |
 | Post-deploy | `.github/workflows/post-deploy.yml` | When Vercel reports a successful deployment, runs the Playwright suite against it (production always; previews when the `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret is set, because previews are behind Vercel Authentication) |
 | Updates | `.github/dependabot.yml` | Weekly npm and monthly Actions update PRs |

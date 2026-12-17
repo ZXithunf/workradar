@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  push:            # every branch, so work is checked before it is merged
+  pull_request:    # PRs from forks (same-repo PRs are covered by the push run)
   workflow_dispatch:
 
 concurrency:
@@ -16,6 +15,7 @@ permissions:
 jobs:
   quality:
     name: Lint, unit tests, build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
