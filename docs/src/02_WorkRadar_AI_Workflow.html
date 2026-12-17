@@ -1,0 +1,156 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>WorkRadar AI Workflow</title><link rel="stylesheet" href="doc.css"></head><body>
+
+<div class="cover">
+  <div class="bar"></div>
+  <div class="kicker">AI Workflow Document</div>
+  <h1>How WorkRadar was built with AI</h1>
+  <div class="sub">Tools used, the prompts that mattered, what AI generated, what was changed after review, and the trade-offs.</div>
+  <div class="meta">Version 1.0 · December 2026</div>
+</div>
+
+<h2>1. AI tools used</h2>
+<table>
+<tr><th>Tool</th><th>Used for</th><th>Where it shows up</th></tr>
+<tr><td><b>Claude Code</b> (agentic coding, Claude Opus 5.5)</td><td>Product thinking, PRD draft, UI design and code (React + Vite), mock data, scoring rules, screenshot-based visual QA, docs and PDF rendering</td><td>Whole repository, <code>docs/</code></td></tr>
+<tr><td><b>Claude API</b> (<code>claude-opus-5-5</code>, structured output)</td><td>In-product AI: writes the daily brief from a JSON snapshot of the team's work</td><td><code>src/ai/claude.js</code></td></tr>
+<tr><td><b>Local "AI engine"</b> (rule-based, written with AI)</td><td>Offline fallback: priority scoring, linked-item grouping, templated brief, search query parsing</td><td><code>src/ai/engine.js</code></td></tr>
+<tr><td><b>Playwright + Chromium</b></td><td>Automated screenshots of every screen and state; PDF rendering of these documents</td><td><code>docs/screens/</code>, <code>scripts/build-docs.cjs</code></td></tr>
+<tr><td>Web search (via Claude)</td><td>Three facts for the problem statement (Asana, HBR, Microsoft)</td><td>PRD §1</td></tr>
+</table>
+<p class="small">Design tool note: instead of designing in Figma and then rebuilding in code, the UI was designed directly as working code with Claude and reviewed from screenshots. The PRD's "High-fidelity UI designs" section uses those screens. The screens can be pushed into Figma later if an editable design file is needed.</p>
+
+<h2>2. Prompting approach</h2>
+<p>Every significant prompt was written with a prompting framework. For the main build prompt, <b>CREATE</b> was chosen (Character, Request, Examples, Adjustments, Type of output, Extras) because the task is a large build with many constraints and needed concrete examples (the mock scenario) to keep output specific. Smaller prompts used <b>RACE</b> (Role, Action, Context, Expectation) and <b>RISE</b> (Role, Input, Steps, Expectation).</p>
+
+<h2>3. Significant prompts</h2>
+
+<h3>Prompt 1 · Master build prompt (CREATE)</h3>
+<pre>C — CHARACTER
+You are a senior product engineer and product designer who has shipped B2B
+tools for engineering teams. You care about clear priorities, explainable AI
+and calm, high-density UI.
+
+R — REQUEST
+Build "WorkRadar", a web app that gives an engineering manager one consolidated
+view of their team's work across Slack, Jira, GitHub and Email, answering:
+(1) top work for today, (2) what happened today, (3) what needs immediate
+attention, (4) who is blocked. Required: Dashboard, AI-generated summary,
+Priority feed, Search, Detail page, and actions Assign, Mark Done, Snooze.
+Also build empty and error states. Mock data is fine.
+
+E — EXAMPLES
+Mock a realistic Thursday for a Payments & Platform team of 6:
+- a P0 checkout bug (38 EU merchants) whose fix PR waits on one reviewer
+- a key-account CTO escalation email unanswered for 5h
+- a TLS certificate expiring with no owner
+- QA environment down, blocking a mobile release
+- design hand-off late, blocking a frontend story
+- things shipped today (release, perf win, dark mode)
+Link related items (ticket ↔ PR ↔ thread) so the app can group them.
+
+A — ADJUSTMENTS
+- Ranking must be explainable: a 0–100 score from visible points per signal
+  (severity, customer impact, blocked duration, due date, direct ask,
+  unanswered time, unassigned + high severity, security). The LLM does NOT rank.
+- The AI brief must only use facts in the data and link every line to an item.
+- Must work offline (local engine); Claude is optional via an API key.
+- Actions are instant with Undo, not confirmation dialogs.
+- No per-person productivity metrics.
+- All times relative to "now" so the demo always looks like today.
+
+T — TYPE OF OUTPUT
+A Vite + React app (no backend), hash routing, localStorage persistence,
+one CSS file with design tokens. Also a single-file build for sharing.
+
+E — EXTRAS
+Keyboard triage (j/k/e/s, "/" to search), search operators (p0, @name,
+from:slack, blocked, unassigned, due:today), a Team page with bottlenecks,
+demo controls to trigger sync failure, outage and empty workspace.
+After building, screenshot every screen and fix visual issues.</pre>
+
+<h3>Prompt 2 · Priority scoring design (RACE)</h3>
+<pre>ROLE: You are an engineering manager's chief of staff.
+ACTION: Propose a points-based priority score (0–100) for work items from Jira,
+GitHub, Slack and Email, and thresholds for "now / today / later".
+CONTEXT: The manager must trust the ranking, so every point must be a
+human-readable reason. Signals available: severity, customer count, exec or
+key-account stakeholder, security flag, blocked since, due date, direct
+mention of the manager, hours without reply, assignee.
+EXPECTATION: A table of signal → points with reasons, thresholds, and the
+expected ranking of the mock items, so we can check it feels right.</pre>
+
+<h3>Prompt 3 · In-product system prompt for the daily brief (RISE, used at runtime)</h3>
+<pre>You are WorkRadar, a chief-of-staff assistant for an engineering manager.
+You receive a JSON snapshot of the team's work, merged from Jira, GitHub, Slack
+and Email, with a rule-based priority score per item. Write the manager's
+daily brief.
+Rules:
+- Be specific: name items by id and people by first name. No filler, no greetings.
+- Items that are linked (linkedTo) describe one problem: mention them once, together.
+- "now" = at most 4 things the manager personally should act on today,
+  each with the concrete next step.
+- "blocked" = one line per blocked person: what blocks them and who can unblock it.
+- "shipped" = what was completed in the last 12 hours.
+- "risk" = one sentence on the biggest risk if nothing changes, or null.
+- Only use facts present in the snapshot. Never invent numbers, people or tickets.</pre>
+<p class="small">Sent with a JSON schema (<code>output_config.format</code>) so the response always has <code>headline, now[], blocked[], shipped[], risk</code>; <code>effort: low</code> for speed; server-side fallback enabled; refusals handled; on any error the UI shows the local brief with a warning.</p>
+
+<h3>Prompt 4 · Visual QA (RISE)</h3>
+<pre>ROLE: Senior product designer doing a UI review.
+INPUT: Screenshots of Dashboard, Feed, Detail, Search, Team, empty and error states.
+STEPS: List every visual or UX defect (layout, overflow, inconsistent counts,
+duplicated information, unclear copy), rank by severity, and fix the top ones.
+EXPECTATION: A defect list and the code changes, then new screenshots.</pre>
+
+<h3>Prompt 5 · Documentation (CREATE, condensed)</h3>
+<pre>Act as a product manager. Write a PRD for WorkRadar covering problem statement,
+target users, personas, user journey, pain points, success metrics, MVP scope,
+assumptions, must-have vs nice-to-have features, key decisions, UI screens and
+a real-time architecture. Use only short, checkable claims; cite the 3 research
+sources. Then write this AI workflow document and an interview pitch.</pre>
+
+<h2>4. What AI generated</h2>
+<ul>
+<li>The product framing, personas, journey, metrics and MVP cut (then reviewed).</li>
+<li>All application code: 6 pages, shared UI components, store with undo and persistence, router, scoring engine, search parser, Claude integration.</li>
+<li>The mock workspace (24 items, 6 people, 4 sources) including per-item TL;DRs and suggested next steps.</li>
+<li>The visual design system (colors, type, spacing, states) in <code>src/styles.css</code>.</li>
+<li>Test scripts that drive the app in Chromium, screenshot every state and check for console errors.</li>
+<li>These documents and the PDF build script.</li>
+</ul>
+
+<h2>5. What was modified after reviewing the AI output</h2>
+<p>The first version worked but had problems that only showed up when the screens were reviewed. Changes made:</p>
+<table>
+<tr><th>#</th><th>Problem found in review</th><th>Change</th></tr>
+<tr><td>1</td><td>The expiring TLS certificate ranked "today", not "now", although an expiry would break every API call.</td><td>Raised it to P0 and lowered the "now" threshold from 60 to 55 after checking the scores of all items by hand.</td></tr>
+<tr><td>2</td><td>The brief listed the P0 bug and its fix PR as two separate "now" items (same problem twice).</td><td>Added linked-item grouping (<code>dedupeLinked</code>) to the brief and top-work list ("+1 linked"), and told Claude to merge linked items.</td></tr>
+<tr><td>3</td><td>The Team badge in the sidebar rendered squashed.</td><td>Found a CSS class name collision (<code>.blocked</code> used for two things) and renamed it.</td></tr>
+<tr><td>4</td><td>The Assign menu on the detail page opened leftwards over the sidebar.</td><td>Menus now open to the right by default and to the left only inside list rows.</td></tr>
+<tr><td>5</td><td>Blocked lines read awkwardly ("blocked on qa env database is out of disk space").</td><td>Rewrote the template: "Mei: QA env database is out of disk space. Tom can unblock."</td></tr>
+<tr><td>6</td><td>"4 high-priority items have no owner" listed only 3 IDs.</td><td>Added "and N more".</td></tr>
+<tr><td>7</td><td>Searching <code>@priya</code> missed threads that mention the manager.</td><td><code>@me</code>/<code>@priya</code> now also match direct mentions.</td></tr>
+<tr><td>8</td><td>KPI "Need you now" (grouped) and the feed badge (raw) showed different numbers with no explanation.</td><td>Tile now says "5 feed items, linked ones grouped".</td></tr>
+<tr><td>9</td><td>Feed subtitle promised hover tooltips that did not exist.</td><td>Changed copy to match the UI.</td></tr>
+</table>
+<div class="callout warn"><b>Verification status.</b> The app was tested end to end in Chromium (all pages, actions, undo, keyboard triage, error/empty states; no console errors). The Claude path was tested for its error handling (invalid key → warning + local brief). A successful live Claude call could not be run in the build environment (no API key / network access to the API), so the live brief should be checked once with a real key before the demo.</div>
+
+<h2>6. Key trade-offs</h2>
+<table>
+<tr><th>Trade-off</th><th>Choice</th><th>Cost of the choice</th></tr>
+<tr><td>Rules vs LLM for ranking</td><td>Rules rank, LLM writes</td><td>Rules miss nuance (e.g. tone of an angry email). Later: LLM extracts signals, rules still score.</td></tr>
+<tr><td>Offline local engine vs always-on LLM</td><td>Both, local by default</td><td>Local brief is templated and less natural; but the demo never fails and costs nothing.</td></tr>
+<tr><td>Pre-written item summaries vs live per-item LLM calls</td><td>Pre-generated (as if computed at ingest)</td><td>Not live in the MVP; matches the target architecture where summaries are cached per item version.</td></tr>
+<tr><td>API key in the browser</td><td>Allowed for the demo only</td><td>Not safe for production; the real system calls Claude from the server.</td></tr>
+<tr><td>No backend</td><td>Static app + localStorage</td><td>No multi-user state; fast to build and easy to host and grade.</td></tr>
+<tr><td>Design in code vs Figma first</td><td>Code first, review screenshots</td><td>No editable Figma file by default; but designs are exactly what ships.</td></tr>
+<tr><td>Instant actions + Undo vs confirm dialogs</td><td>Undo</td><td>Undo is in-memory for the session only.</td></tr>
+<tr><td>Model choice</td><td>Claude Opus 5.5 at low effort</td><td>Higher cost per call than a small model; brief runs once per load, so cost is small. Can be tuned after measuring quality.</td></tr>
+</table>
+
+<h2>7. Where AI helped most, and where it needed a human</h2>
+<ul>
+<li><b>Helped most:</b> turning a vague brief into a concrete scenario; building the full UI quickly; generating realistic mock data; catching visual bugs from screenshots.</li>
+<li><b>Needed judgment:</b> what to leave out of the MVP; making ranking explainable instead of "AI magic"; deciding the score weights and thresholds; privacy stance (no per-person scores); checking that the brief never repeats one problem twice.</li>
+</ul>
+</body></html>

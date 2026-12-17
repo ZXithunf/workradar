@@ -1,0 +1,130 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>WorkRadar Project Report</title><link rel="stylesheet" href="doc.css"></head><body>
+
+<div class="cover">
+  <div class="bar"></div>
+  <div class="kicker">Project report</div>
+  <h1>WorkRadar</h1>
+  <div class="sub">AI-powered command center for engineering managers: what needs you now, what happened today, and who is blocked, in one screen.</div>
+  <div class="meta">Version 1.0 · December 2026<br>Deliverables: working MVP (source code), PRD (PDF), AI Workflow (PDF), Interview Pitch (PDF), this report</div>
+</div>
+
+<h2>1. Executive summary</h2>
+<p>WorkRadar is a working web MVP that merges mock work from Jira, GitHub, Slack and Email into one ranked, explained list, with an AI daily brief and in-place triage. It covers every required item in the assignment:</p>
+<table>
+<tr><th>Requirement</th><th>Status</th><th>Where</th></tr>
+<tr><td>PRD (problem, users, personas, journey, pain points, metrics, MVP scope, assumptions, must/nice features)</td><td>Done</td><td>WorkRadar_PRD.pdf</td></tr>
+<tr><td>High-fidelity UI: Dashboard, Priority Feed, Item Details, Search, Empty/Error states</td><td>Done (plus Team, Settings)</td><td>PRD §11, <code>docs/screens/</code></td></tr>
+<tr><td>Functional app: Dashboard, AI summary, Priority feed, Search, Detail page</td><td>Done</td><td><code>src/</code></td></tr>
+<tr><td>Actions: Assign, Mark Done, Snooze</td><td>Done, with Undo</td><td><code>src/store.js</code></td></tr>
+<tr><td>AI Workflow document (tools, prompts, generated vs modified, trade-offs)</td><td>Done</td><td>WorkRadar_AI_Workflow.pdf</td></tr>
+<tr><td>Demo: problem, decisions, live app, AI workflow, future</td><td>Script ready</td><td>WorkRadar_Interview_Pitch.pdf</td></tr>
+</table>
+
+<h2>2. Prompting framework used</h2>
+<p>The assignment is a large, multi-constraint build, so the <b>CREATE</b> framework was chosen for the master prompt: <b>C</b>haracter, <b>R</b>equest, <b>E</b>xamples, <b>A</b>djustments, <b>T</b>ype of output, <b>E</b>xtras. CREATE beats the shorter frameworks here because it has an explicit <i>Examples</i> slot (the concrete team scenario that keeps the output realistic) and an <i>Adjustments</i> slot for the product rules that matter most (explainable ranking, no hallucinated facts, offline fallback, undo over dialogs). RACE and RISE were used for smaller, focused prompts.</p>
+<table>
+<tr><th>Framework</th><th>Used for</th><th>Why it fit</th></tr>
+<tr><td><b>CREATE</b></td><td>Master build prompt; documentation prompt</td><td>Many constraints + needs examples</td></tr>
+<tr><td><b>RACE</b></td><td>Priority scoring design</td><td>One clear action with a defined expectation</td></tr>
+<tr><td><b>RISE</b></td><td>Runtime brief prompt; visual QA review</td><td>Input → steps → expected output</td></tr>
+</table>
+
+<h2>3. The prompts</h2>
+<h3>3.1 Original prompt (as given)</h3>
+<pre>Build WorkRadar, a web application that helps managers quickly understand: top work
+for the day, what happened today, what requires immediate attention, who is blocked,
+without checking multiple tools like Slack, Jira, GitHub, or Email. Design and build
+an AI-powered web application that enables managers to get a consolidated view of
+their team's work and priorities. [+ PRD, UI designs, app, AI workflow, demo]</pre>
+
+<h3>3.2 Expanded prompt (CREATE), used to build the product</h3>
+<pre>C — CHARACTER
+You are a senior product engineer and product designer who has shipped B2B tools for
+engineering teams. You care about clear priorities, explainable AI and calm,
+high-density UI.
+
+R — REQUEST
+Build "WorkRadar", a web app that gives an engineering manager one consolidated view
+of their team's work across Slack, Jira, GitHub and Email, answering:
+(1) top work for today, (2) what happened today, (3) what needs immediate attention,
+(4) who is blocked. Required: Dashboard, AI-generated summary, Priority feed, Search,
+Detail page, and actions Assign, Mark Done, Snooze. Also empty and error states.
+Then write a PRD, an AI workflow document and an interview pitch, as PDFs.
+
+E — EXAMPLES
+Mock a realistic Thursday for a Payments & Platform team of 6:
+- a P0 checkout bug (38 EU merchants) whose fix PR waits on one reviewer
+- a key-account CTO escalation email unanswered for 5h
+- a TLS certificate expiring with no owner
+- QA environment down, blocking a mobile release
+- design hand-off late, blocking a frontend story
+- things shipped today (release, perf win, dark mode)
+Link related items (ticket ↔ PR ↔ thread) so the app can group them.
+
+A — ADJUSTMENTS
+- Ranking must be explainable: a 0–100 score from visible points per signal.
+  The LLM does NOT rank; it writes the brief and summaries.
+- The AI brief may only use facts in the data; every line links to an item.
+- Must work offline (local engine); Claude is optional via an API key.
+- Instant actions with Undo, not confirmation dialogs.
+- No per-person productivity metrics.
+- All times relative to "now" so the demo always looks like today.
+- MVP only: no real integrations, no backend.
+
+T — TYPE OF OUTPUT
+Vite + React app, hash routing, localStorage persistence, one CSS file with design
+tokens, plus a single-file build. PDFs rendered from HTML.
+
+E — EXTRAS
+Keyboard triage, search operators, Team page with bottlenecks, demo controls for
+sync failure / outage / empty workspace. Screenshot every screen and fix issues.
+Research only where it strengthens the problem statement.</pre>
+
+<h3>3.3 Other significant prompts</h3>
+<p>The scoring prompt (RACE), the runtime brief system prompt (RISE) and the visual QA prompt (RISE) are reproduced in full in the AI Workflow document, §3.</p>
+
+<h2>4. Research (kept to what was needed)</h2>
+<p>Research was used only to ground the problem statement. Three sources were enough:</p>
+<table>
+<tr><th>Finding</th><th>Source</th><th>How it shaped the product</th></tr>
+<tr><td>~60% of time goes to "work about work"; managers spend 62% on coordination</td><td>Asana, Anatomy of Work Index</td><td>Target user = managers; value = less status-chasing</td></tr>
+<tr><td>~1,200 app toggles a day; ~4 hours a week lost re-orienting</td><td>Harvard Business Review, 2022</td><td>One screen, act in place, no need to open sources</td></tr>
+<tr><td>Interrupted about every 2 minutes; 48% of employees and 52% of leaders say work feels chaotic</td><td>Microsoft Work Trend Index 2025</td><td>Calm UI, short brief, snooze, no extra notifications in the MVP</td></tr>
+</table>
+<p class="small">Links: asana.com/resources/why-work-about-work-is-bad · store.hbr.org/product/how-much-time-and-energy-do-we-waste-toggling-between-applications/H0777V · microsoft.com/en-us/worklab/work-trend-index/breaking-down-infinite-workday</p>
+
+<h2>5. What was built</h2>
+<table>
+<tr><th>Screen</th><th>What it does</th></tr>
+<tr><td>Dashboard</td><td>Greeting, 4 clickable KPI tiles, AI daily brief (now / blocked / shipped / risk), top 5 work items with linked-item grouping, who's blocked and who can unblock, today's cross-tool timeline.</td></tr>
+<tr><td>Priority feed</td><td>Tabs (Needs attention / Today / Later / All / Snoozed / Done) with counts, source and owner filters, score + reasons, inline actions, keyboard triage.</td></tr>
+<tr><td>Item detail</td><td>AI summary, suggested next step, score breakdown with bars, cross-tool activity, owner/blocker/due, linked items, all actions.</td></tr>
+<tr><td>Search</td><td>Full-text + operators (<code>p0</code>, <code>@name</code>, <code>from:slack</code>, <code>blocked</code>, <code>unassigned</code>, <code>due:today</code>, <code>is:done</code>, <code>mine</code>), "Understood as" chips, highlights, suggestions, no-results state.</td></tr>
+<tr><td>Team</td><td>Per-person load, blocked status, bottleneck detection ("3 people waiting on Tom").</td></tr>
+<tr><td>Settings</td><td>Claude API key (optional), sources, demo controls (fail sync, outage, empty workspace, reset).</td></tr>
+</table>
+<p><b>AI in the product:</b> a local engine (explainable scoring, grouping, templated brief, query parsing) always runs; with a key, Claude Opus 5.5 writes the brief using a JSON schema, and the UI falls back to the local brief on any error.</p>
+
+<h2>6. Testing</h2>
+<ul>
+<li>Automated browser run (Playwright, Chromium) over every page and state: dashboard, feed, detail, search (results and no results), team, settings, GitHub sync failure, full outage, empty workspace, assign menu, mark done + toast. No console errors.</li>
+<li>Keyboard triage (<code>j</code> then <code>e</code>) marks the selected item done; Undo restores it.</li>
+<li>Claude error path: an invalid key shows a warning and keeps the local brief.</li>
+<li><b>Not verified:</b> a successful live Claude call (no API key or API network access in the build environment). Check once with a real key before the demo.</li>
+</ul>
+
+<h2>7. How to run</h2>
+<pre>npm install
+npm run dev            # http://localhost:5173
+npm run build          # static site in dist/
+npm run build:single   # one self-contained HTML file in dist-single/
+node scripts/build-docs.cjs   # re-render the PDFs from docs/src/</pre>
+
+<h2>8. Next steps</h2>
+<ol>
+<li>Push the repository to GitHub (or zip it) and check every link opens.</li>
+<li>Add any of your own manual edits to AI Workflow §5 ("what was modified").</li>
+<li>Rehearse the 5-minute demo script in the Interview Pitch.</li>
+<li>Product next: real integrations, write-back, ranking feedback, "Ask WorkRadar".</li>
+</ol>
+</body></html>

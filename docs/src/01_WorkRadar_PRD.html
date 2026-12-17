@@ -1,0 +1,203 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>WorkRadar PRD</title><link rel="stylesheet" href="doc.css"></head><body>
+
+<div class="cover">
+  <div class="bar"></div>
+  <div class="kicker">Product Requirements Document · MVP</div>
+  <h1>WorkRadar</h1>
+  <div class="sub">One screen that tells an engineering manager what needs them today, what happened, and who is blocked, without opening Slack, Jira, GitHub or email.</div>
+  <div class="meta">Version 1.0 · December 2026 · Status: MVP built (mock data)<br>Includes: problem, users, personas, journey, pain points, metrics, MVP scope, assumptions, features, UI designs, real-time architecture</div>
+</div>
+
+<h2>1. Problem statement</h2>
+<p>Engineering managers run their day across four or more tools. Each tool ranks work by its own logic (newest first, unread first, sprint order), so no tool answers the manager's real question: <b>"What needs me right now, and who on my team is stuck?"</b></p>
+<p>To answer it, the manager opens each tool, reads, remembers and cross-references by hand. This is slow, and things fall through the gaps between tools: a customer escalation in email that relates to a Jira bug whose fix is a GitHub PR waiting on a reviewer who is busy in Slack.</p>
+<div class="callout"><b>Evidence (research, kept short on purpose)</b>
+<ul>
+<li>Knowledge workers spend about <b>60% of their time on "work about work"</b> (searching for information, switching apps, chasing status). Managers spend the most time on coordination (<b>62%</b>). (Asana, Anatomy of Work Index)</li>
+<li>Workers toggle between apps and windows about <b>1,200 times a day</b>, costing roughly <b>4 hours a week</b> (about 9% of work time) to re-orient. (Harvard Business Review, Aug 2022)</li>
+<li>Microsoft 365 telemetry shows people are interrupted by a meeting, email or message <b>about every 2 minutes</b>; 48% of employees and 52% of leaders say work feels chaotic and fragmented. (Microsoft Work Trend Index 2025)</li>
+</ul></div>
+<p><b>Problem in one line:</b> Managers lose hours a week stitching together context from many tools, and still miss blockers and escalations because nothing ranks work across tools by what matters to <i>them</i>.</p>
+
+<h2>2. Target users</h2>
+<table>
+<tr><th>Segment</th><th>Why they need WorkRadar</th><th>MVP priority</th></tr>
+<tr><td><b>Engineering managers</b> (5–12 reports, 1–2 teams)</td><td>Own delivery and people. Get pulled into incidents, escalations and blockers across all tools.</td><td><span class="tag must">Primary</span></td></tr>
+<tr><td>Tech leads / staff engineers</td><td>Need to see what blocks the team and where review is needed.</td><td><span class="tag">Secondary</span></td></tr>
+<tr><td>Directors / heads of engineering</td><td>Need a roll-up across several managers' teams.</td><td><span class="tag nice">Later</span></td></tr>
+</table>
+
+<h2>3. User personas</h2>
+<div class="grid2">
+<div class="persona"><h4>Priya, Engineering Manager <span class="tag must">Primary</span></h4>
+<p class="small">6 reports · Payments &amp; Platform · 34 years old</p>
+<p><b>Goal:</b> Start the day knowing the 3–4 things that need her, and unblock people fast.</p>
+<p><b>Day:</b> 5–7 meetings. Checks Slack 40+ times a day. Reads Jira and GitHub mostly at night.</p>
+<p><b>Frustration:</b> "I found out a P0 fix sat waiting for review for half a day. It was in GitHub, and I was in Slack."</p>
+<p><b>Success:</b> Under 5 minutes from opening her laptop to knowing her priorities.</p></div>
+<div class="persona"><h4>Marcus, Tech Lead <span class="tag">Secondary</span></h4>
+<p class="small">Hands-on · reviews most PRs · runs stand-up</p>
+<p><b>Goal:</b> Keep PRs and tickets moving, catch blockers before stand-up.</p>
+<p><b>Frustration:</b> "Stand-up is 15 minutes of people reading their Jira tickets out loud."</p>
+<p><b>Success:</b> Stand-up focuses only on blocked items and risks.</p></div>
+<div class="persona"><h4>Elena, Director of Engineering <span class="tag nice">Later</span></h4>
+<p class="small">4 managers · 35 engineers</p>
+<p><b>Goal:</b> Know which team is at risk without asking every manager.</p>
+<p><b>Frustration:</b> "Status reports are already stale when I read them."</p>
+<p><b>Success:</b> A weekly roll-up she trusts, with links to evidence.</p></div>
+<div class="persona"><h4>Anti-persona: the individual contributor</h4>
+<p>ICs need focus on their own tasks, not a team-wide radar. WorkRadar should not become a surveillance tool that scores individual productivity. The MVP shows <i>work items and blockers</i>, never per-person activity metrics.</p></div>
+</div>
+
+<h2>4. User journey (Priya, a Thursday)</h2>
+<div class="flow"><span>08:55 Opens WorkRadar</span><b>→</b><span>Reads AI brief (60s)</span><b>→</b><span>Unblocks Arjun: reassigns review</span><b>→</b><span>Assigns orphan P0 to Tom</span><b>→</b><span>Snoozes FYIs</span><b>→</b><span>Searches "acme" before sales call</span><b>→</b><span>Checks feed between meetings</span></div>
+<table>
+<tr><th>Stage</th><th>Today (without WorkRadar)</th><th>With WorkRadar</th><th>Emotion</th></tr>
+<tr><td>Start of day</td><td>Opens Slack, scrolls 200 messages; opens email; opens Jira board; opens GitHub notifications. ~25–40 min.</td><td>Opens dashboard. AI brief lists 4 things that need her, 4 blocked people, what shipped.</td><td>Anxious → in control</td></tr>
+<tr><td>Triage</td><td>Decides from memory what matters. Misses the cert expiring in a Jira ticket nobody owns.</td><td>Priority feed ranks everything 0–100 with visible reasons. She assigns, snoozes or marks done in place.</td><td>Overloaded → focused</td></tr>
+<tr><td>Unblock</td><td>Learns at stand-up that Arjun waited 4h for review.</td><td>"Who's blocked" shows Arjun, what blocks him and who can unblock (Tom). She reassigns review to Sara.</td><td>Reactive → proactive</td></tr>
+<tr><td>Prep</td><td>Searches 4 tools for "Acme" before a sales call.</td><td>One search: email escalation, Slack thread and linked tickets in one ranked list.</td><td>Scattered → prepared</td></tr>
+<tr><td>Between meetings</td><td>Re-checks every tool.</td><td>Glances at feed badge; only new high-score items need her.</td><td>Calm</td></tr>
+</table>
+
+<h2>5. Key pain points</h2>
+<ol>
+<li><b>Fragmented context.</b> One problem lives in 3–4 tools (ticket, PR, thread, email). Nothing links them.</li>
+<li><b>No cross-tool priority.</b> Each tool sorts by its own rule; none knows a P0 with 38 affected customers beats a stale PR.</li>
+<li><b>Invisible blockers.</b> People wait silently on reviews, environments or designs. Managers learn hours later.</li>
+<li><b>Orphaned work.</b> High-risk items (expiring certificate, security alert) have no owner.</li>
+<li><b>Unanswered asks.</b> Direct questions from executives or customers sit unanswered while the manager is in meetings.</li>
+<li><b>Status-chasing.</b> Managers ask "any update?" because the answer is spread across tools.</li>
+</ol>
+
+<h2>6. Success metrics</h2>
+<table>
+<tr><th>Type</th><th>Metric</th><th>MVP target (pilot, 4 weeks)</th></tr>
+<tr><td><b>North star</b></td><td>Time from opening laptop to "I know my priorities" (self-reported + time-on-dashboard)</td><td>&lt; 5 min (baseline ~30 min)</td></tr>
+<tr><td>Outcome</td><td>Median time a teammate stays blocked before the manager acts</td><td>−50%</td></tr>
+<tr><td>Outcome</td><td>High-priority items with no owner for more than 4h</td><td>−70%</td></tr>
+<tr><td>Engagement</td><td>Daily active managers / weekly active managers</td><td>≥ 60%</td></tr>
+<tr><td>Engagement</td><td>Actions taken in WorkRadar (assign, snooze, done) per manager per day</td><td>≥ 5</td></tr>
+<tr><td>Quality</td><td>"Was this ranking right?" thumbs-up rate on top 5 items</td><td>≥ 80%</td></tr>
+<tr><td>Quality</td><td>AI brief factual errors reported per week</td><td>≈ 0 (every line links to source)</td></tr>
+<tr><td>Guardrail</td><td>Tool switches per day (browser extension sample)</td><td>Down, not up</td></tr>
+</table>
+
+<h2>7. MVP scope</h2>
+<div class="callout"><b>MVP principle:</b> prove that <i>one ranked, explained list across tools</i> plus <i>a short AI brief</i> saves a manager time. Everything else waits.</div>
+<table>
+<tr><th>In scope (built)</th><th>Out of scope (and why)</th></tr>
+<tr><td>
+<ul>
+<li>Dashboard: 4 KPI tiles, AI daily brief, top work, who's blocked, what happened today</li>
+<li>AI brief: local engine offline; Claude Opus 5.5 when an API key is added</li>
+<li>Priority feed with buckets (Needs attention / Today / Later / Snoozed / Done), filters and keyboard triage</li>
+<li>Explainable 0–100 priority score</li>
+<li>Item detail: AI summary, suggested next step, score breakdown, cross-tool timeline, linked items</li>
+<li>Search with smart operators (<code>blocked</code>, <code>p0</code>, <code>@name</code>, <code>from:slack</code>, <code>due:today</code>)</li>
+<li>Actions: Assign, Mark done, Snooze (3h / tomorrow / next week), with Undo</li>
+<li>Team view: blocked people and bottlenecks</li>
+<li>Empty, error (source sync failure, full outage), not-found and no-results states</li>
+<li>Mock data for 4 sources, persisted in the browser</li>
+</ul></td>
+<td>
+<ul>
+<li>Real integrations (OAuth, webhooks): mock data is enough to test the value hypothesis</li>
+<li>Write-back to source tools: actions stay in WorkRadar for now</li>
+<li>Multi-team / director roll-up: needs proven single-team value first</li>
+<li>Notifications and digests by email or Slack: avoid adding to the noise until ranking is trusted</li>
+<li>Learning-to-rank from feedback: needs usage data</li>
+<li>Mobile app: responsive web is enough for the pilot</li>
+<li>Per-person productivity metrics: privacy and trust risk (anti-persona)</li>
+</ul></td></tr>
+</table>
+
+<h2>8. Assumptions</h2>
+<ol>
+<li>Managers already use some mix of Jira, GitHub, Slack and email, and can grant read access via OAuth.</li>
+<li>Most of the value comes from a small set of signals: severity, customer impact, blocked state and duration, due date, direct asks, ownership, security.</li>
+<li>Managers trust a ranking more when they can see <i>why</i> (hence a rule-based score with visible points; the LLM writes, it does not rank).</li>
+<li>A daily brief of ~10 lines is read; anything longer is skipped.</li>
+<li>Linked items (ticket ↔ PR ↔ thread) can be detected from IDs in titles and links; mock data encodes links explicitly.</li>
+<li>Actions taken in WorkRadar are useful even before write-back exists (snooze and done are personal triage).</li>
+<li>Org security teams will allow a read-only integration if data stays in-region and LLM calls do not train on it.</li>
+</ol>
+
+<h2>9. Features: must-have vs nice-to-have</h2>
+<table>
+<tr><th>Feature</th><th>Priority</th><th>MVP status</th><th>Rationale</th></tr>
+<tr><td>Unified priority feed with explainable score</td><td><span class="tag must">Must</span></td><td>Built</td><td>Core value: one list across tools</td></tr>
+<tr><td>AI daily brief (now / blocked / shipped / risk)</td><td><span class="tag must">Must</span></td><td>Built</td><td>Answers the four questions in the brief</td></tr>
+<tr><td>Who's blocked + who can unblock</td><td><span class="tag must">Must</span></td><td>Built</td><td>Highest-leverage manager action</td></tr>
+<tr><td>Item detail with AI summary and next step</td><td><span class="tag must">Must</span></td><td>Built</td><td>Decide without opening the source tool</td></tr>
+<tr><td>Assign / Mark done / Snooze with Undo</td><td><span class="tag must">Must</span></td><td>Built</td><td>Triage in place; undo makes it safe</td></tr>
+<tr><td>Search across all sources</td><td><span class="tag must">Must</span></td><td>Built (with operators)</td><td>Prep for meetings and calls</td></tr>
+<tr><td>Empty / error states</td><td><span class="tag must">Must</span></td><td>Built</td><td>Trust: never show stale data silently</td></tr>
+<tr><td>Linked-item grouping</td><td><span class="tag must">Must</span></td><td>Built (brief + top work)</td><td>Avoid listing one problem twice</td></tr>
+<tr><td>Keyboard triage (j/k/e/s, / to search)</td><td><span class="tag nice">Nice</span></td><td>Built</td><td>Power users triage faster</td></tr>
+<tr><td>Team view and bottleneck detection</td><td><span class="tag nice">Nice</span></td><td>Built</td><td>Spot one person blocking many</td></tr>
+<tr><td>Live LLM brief (Claude)</td><td><span class="tag nice">Nice</span></td><td>Built, optional</td><td>Better language; local engine is the fallback</td></tr>
+<tr><td>Natural-language questions ("what's at risk for Acme?")</td><td><span class="tag nice">Nice</span></td><td>Next</td><td>Needs real data and retrieval</td></tr>
+<tr><td>Write-back (assign in Jira, reply in Slack)</td><td><span class="tag nice">Nice</span></td><td>Next</td><td>Requires write scopes and audit</td></tr>
+<tr><td>Feedback on ranking (thumbs up/down) and learning</td><td><span class="tag nice">Nice</span></td><td>Next</td><td>Needs usage data</td></tr>
+<tr><td>Slack/email morning digest</td><td><span class="tag nice">Nice</span></td><td>Later</td><td>Only once ranking is trusted</td></tr>
+<tr><td>Director roll-up across teams</td><td><span class="tag nice">Nice</span></td><td>Later</td><td>Secondary persona</td></tr>
+</table>
+
+<h2>10. Key product decisions</h2>
+<table>
+<tr><th>Decision</th><th>Chosen</th><th>Alternative</th><th>Why</th></tr>
+<tr><td>Who ranks?</td><td>Transparent rules (points per signal)</td><td>LLM ranks items</td><td>Explainable, deterministic, cheap, testable. The LLM writes the brief and summaries.</td></tr>
+<tr><td>Brief format</td><td>4 fixed sections, ≤ 4 "now" items, each linked to its source</td><td>Free-form paragraph</td><td>Scannable in 60 seconds; every claim is checkable</td></tr>
+<tr><td>Buckets</td><td>≥55 now, 30–54 today, &lt;30 later</td><td>Raw sorted list only</td><td>Gives a clear "stop here" line</td></tr>
+<tr><td>Destructive actions</td><td>Instant + Undo toast</td><td>Confirmation dialogs</td><td>Fast triage without fear</td></tr>
+<tr><td>AI availability</td><td>Works offline (local engine); Claude optional</td><td>LLM required</td><td>Demo never breaks; graceful degradation</td></tr>
+<tr><td>Stale data</td><td>Banner names the failed source + Retry</td><td>Silently show cache</td><td>Trust: the manager must know what may be missing</td></tr>
+</table>
+
+<h2 class="pb">11. High-fidelity UI designs</h2>
+<p class="small">Designed and built with Claude (AI design + code in one step), reviewed screen by screen. Screens are captured from the working MVP.</p>
+<figure><img src="../screens/01-dashboard.png"><figcaption>Screen 1 · Dashboard: KPI tiles, AI daily brief, top work for today (linked items grouped), who's blocked, what happened today.</figcaption></figure>
+<figure><img src="../screens/02-priority-feed.png"><figcaption>Screen 2 · Priority feed: buckets with counts, source/owner filters, score + reasons, inline Assign / Snooze / Done, keyboard hints.</figcaption></figure>
+<figure><img src="../screens/03-item-detail.png"><figcaption>Screen 3 · Item details: AI summary, suggested next step, "why it's ranked" breakdown, cross-tool activity, owner/blocker/due sidebar, linked items.</figcaption></figure>
+<figure><img src="../screens/10-assign-menu.png"><figcaption>Screen 3b · Assign action menu.</figcaption></figure>
+<figure><img src="../screens/04-search.png"><figcaption>Screen 4 · Search: smart operators shown as "Understood as" chips, results ranked by priority with highlights.</figcaption></figure>
+<div class="grid2">
+<figure><img src="../screens/05-search-empty.png"><figcaption>Screen 5a · Empty state: no search results, with suggestions.</figcaption></figure>
+<figure><img src="../screens/09-empty.png"><figcaption>Screen 5b · Empty state: all caught up.</figcaption></figure>
+<figure><img src="../screens/07-error-sync.png"><figcaption>Screen 5c · Error state: one source failed to sync, data may be stale, Retry.</figcaption></figure>
+<figure><img src="../screens/08-error-offline.png"><figcaption>Screen 5d · Error state: full outage.</figcaption></figure>
+</div>
+<div class="grid2">
+<figure><img src="../screens/06-team.png"><figcaption>Team view: blocked people and bottlenecks.</figcaption></figure>
+<figure><img src="../screens/11-done-toast.png"><figcaption>Mark done with Undo toast.</figcaption></figure>
+</div>
+
+<h2>12. How it works in real time (target architecture)</h2>
+<ol>
+<li><b>Ingest:</b> webhooks from Jira, GitHub and Slack Events API; Gmail/Graph push notifications for email. A nightly backfill catches missed events.</li>
+<li><b>Normalize:</b> each event becomes a common <code>WorkItem</code> + <code>Event</code> (the same shape as the mock data). Entity linking joins ticket IDs, PR references and thread links.</li>
+<li><b>Score:</b> the rule engine re-scores only the changed item (milliseconds). Time-based signals (due soon, blocked for N hours) are refreshed every few minutes.</li>
+<li><b>Summarize:</b> when an item's events change, Claude rewrites its TL;DR and next step (cached by item version). The daily brief is generated at the manager's start time and refreshed on demand or when a "now" item changes.</li>
+<li><b>Push:</b> the browser receives updates over Server-Sent Events / WebSocket; the feed re-ranks live.</li>
+<li><b>Act:</b> Assign / Done write back through the source tool's API (with an audit log); Snooze stays in WorkRadar.</li>
+</ol>
+<p><b>Privacy &amp; safety:</b> read-only scopes by default, per-tenant data isolation, PII redaction before LLM calls, no model training on customer data, and every AI sentence links to its source event.</p>
+
+<h2>13. Risks and mitigations</h2>
+<table>
+<tr><th>Risk</th><th>Mitigation</th></tr>
+<tr><td>AI states something false</td><td>LLM only summarizes given facts; structured output; every line links to source; local fallback.</td></tr>
+<tr><td>Ranking feels wrong</td><td>Visible reasons; thumbs up/down; per-team weight tuning.</td></tr>
+<tr><td>Feels like surveillance</td><td>No per-person productivity scores; items and blockers only.</td></tr>
+<tr><td>Integration rate limits / outages</td><td>Webhooks first, polling fallback; stale-data banner per source.</td></tr>
+<tr><td>Another dashboard to check</td><td>Make WorkRadar the first tab of the day; later a Slack digest.</td></tr>
+</table>
+
+<h2>14. Sources</h2>
+<ul class="small">
+<li>Asana, "Why work about work is bad" (Anatomy of Work Index): https://asana.com/resources/why-work-about-work-is-bad</li>
+<li>Harvard Business Review (2022), "How Much Time and Energy Do We Waste Toggling Between Applications?": https://store.hbr.org/product/how-much-time-and-energy-do-we-waste-toggling-between-applications/H0777V</li>
+<li>Microsoft Work Trend Index 2025, "Breaking down the infinite workday": https://microsoft.com/en-us/worklab/work-trend-index/breaking-down-infinite-workday</li>
+</ul>
+</body></html>

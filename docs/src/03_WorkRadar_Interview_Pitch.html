@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>WorkRadar Interview Pitch</title><link rel="stylesheet" href="doc.css"></head><body>
+
+<div class="cover">
+  <div class="bar"></div>
+  <div class="kicker">Interview pitch &amp; demo script</div>
+  <h1>Pitching WorkRadar</h1>
+  <div class="sub">A 60-second pitch, a 5-minute live demo, how the MVP becomes a real-time product, and answers to likely interview questions.</div>
+  <div class="meta">Version 1.0 · December 2026</div>
+</div>
+
+<h2>1. The 60-second pitch</h2>
+<div class="callout">
+<p>"Engineering managers start every day by opening Slack, Jira, GitHub and email, and stitching the story together in their head. Research shows people toggle between apps about 1,200 times a day, and managers spend over 60% of their time on coordination instead of real work.</p>
+<p>WorkRadar fixes that with one screen. It pulls work from all four tools, ranks it with a score you can actually explain, and has AI write a ten-line brief: what needs you now, who is blocked and who can unblock them, and what shipped.</p>
+<p>The key decision: <b>rules rank, AI writes.</b> Every score shows its reasons, and every sentence the AI writes links back to the source. Managers can assign, snooze or close items right there, with undo.</p>
+<p>In the MVP that turns a 30-minute morning catch-up into about 5 minutes, and blockers get noticed in minutes, not at tomorrow's stand-up."</p>
+</div>
+
+<h2>2. Five-minute live demo script</h2>
+<table>
+<tr><th>Time</th><th>Show</th><th>Say</th></tr>
+<tr><td>0:00</td><td>Dashboard</td><td>"This is Priya's Thursday. Four tiles answer the four questions: needs you now, people blocked, due in 24 hours, shipped today."</td></tr>
+<tr><td>0:40</td><td>AI daily brief</td><td>"The brief is generated from 24 items across 4 tools. Notice the P0 bug and its fix PR are grouped as one problem. Every line links to evidence. It works offline; with a Claude key, Claude writes it from the same data."</td></tr>
+<tr><td>1:20</td><td>Who's blocked</td><td>"Arjun has been blocked 4 hours on a review from Tom. Mei is blocked on Tom too, so the Team page flags Tom as a bottleneck."</td></tr>
+<tr><td>1:50</td><td>Click PAY-412 → Detail</td><td>"AI summary, suggested next step, and <i>why it's ranked 83</i>: P0, 38 customers, due in 6 hours, blocked 4 hours. No black box."</td></tr>
+<tr><td>2:30</td><td>Assign / Mark done / Undo</td><td>"Open the TLS cert ticket: no owner. Assign to Tom. Mark something done, and undo it, since triage should be fast and safe."</td></tr>
+<tr><td>3:10</td><td>Priority feed</td><td>"Buckets: now, today, later. Filter by source or owner. Keyboard: j/k to move, e to close, s to snooze."</td></tr>
+<tr><td>3:40</td><td>Search: <code>acme</code>, then <code>blocked @tom</code></td><td>"Before the sales call: everything about Acme in one ranked list. Operators are shown as chips so you see how the query was understood."</td></tr>
+<tr><td>4:15</td><td>Settings → Fail GitHub sync / Outage / Empty</td><td>"Trust: if GitHub fails, we say so and offer Retry, never silently stale. Empty and outage states are designed too."</td></tr>
+<tr><td>4:45</td><td>Back to dashboard</td><td>"Next: real integrations, write-back and learning from feedback. Happy to go deeper on any of it."</td></tr>
+</table>
+<p class="small">Before the demo: run <code>npm run dev</code>, open Settings → Reset demo data. Optional: add a Claude key and check the brief once.</p>
+
+<h2>3. How it would work in real time</h2>
+<p>The MVP's data shape (<code>WorkItem</code> + timeline <code>Event</code>s + <code>signals</code>) is the same one the real system would use, so the UI does not change when mock data is replaced.</p>
+<pre>Jira / GitHub / Slack / Gmail
+  │  webhooks + Events API (push)        nightly backfill (pull)
+  ▼
+Ingestion workers ──► queue (e.g. SQS / PubSub)
+  ▼
+Normalizer: source payload → WorkItem / Event; entity linking (PAY-412 ↔ PR #1287 ↔ thread)
+  ▼
+Postgres (items, events, links, actions)  +  search index (Postgres FTS / OpenSearch)
+  ▼
+Scoring service: re-score changed items in ms; cron re-scores time signals every 5 min
+  ▼
+Summarizer: Claude writes item TL;DR + next step on change (cached per item version);
+            daily brief at the manager's start time + on demand
+  ▼
+API + Server-Sent Events ──► WorkRadar web app (live re-rank, badges)
+  ▲
+Actions: Assign / Done → write-back via source APIs (audit log); Snooze → WorkRadar only</pre>
+<h3>Real-time details worth mentioning</h3>
+<ul>
+<li><b>Latency budget:</b> event → visible in feed under 10 seconds; LLM summaries are async and never block the feed.</li>
+<li><b>Cost control:</b> summarize only items above a score threshold or with new events; cache by version; small model for per-item summaries, larger model for the daily brief.</li>
+<li><b>Signals from text:</b> an LLM extracts structured signals (is this a direct ask? customer impact? urgency?) into fields; the rule engine still scores them, so ranking stays explainable.</li>
+<li><b>Reliability:</b> idempotent event handling (dedupe by source event id), retry with backoff, per-source health shown in the sidebar.</li>
+<li><b>Security:</b> OAuth with read-only scopes first, encrypted tokens, tenant isolation, PII redaction before LLM calls, no training on customer data, SOC 2 path.</li>
+</ul>
+
+<h2>4. Likely interview questions</h2>
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Why not let the LLM rank everything?</td><td>Managers act on rankings, so they need to trust and check them. Rules are explainable, deterministic, cheap and testable. The LLM is best at language: summaries, briefs, extracting signals from text.</td></tr>
+<tr><td>How do you stop hallucinations?</td><td>The LLM only sees a structured snapshot, must answer in a JSON schema, is told to use only given facts, and every line links to an item. If the call fails, the local brief is shown with a warning.</td></tr>
+<tr><td>Why these four sources?</td><td>They cover planning (Jira), code (GitHub), conversation (Slack) and external asks (email): where engineering managers lose the most context.</td></tr>
+<tr><td>What did you cut from the MVP, and why?</td><td>Real integrations, write-back, notifications, multi-team roll-up and learning. None of these is needed to test the core hypothesis: does one explained list + brief save time?</td></tr>
+<tr><td>How will you know it works?</td><td>North star: time to "I know my priorities" under 5 minutes. Plus: blocked time down 50%, unowned high-priority items down 70%, ranking thumbs-up ≥ 80%.</td></tr>
+<tr><td>Isn't this another dashboard?</td><td>It replaces four checks with one. Later it comes to the manager (Slack digest) once the ranking is trusted.</td></tr>
+<tr><td>Privacy concerns from engineers?</td><td>No per-person activity or productivity scores, only work items and blockers. The anti-persona is explicit in the PRD.</td></tr>
+<tr><td>How did you use AI to build it?</td><td>Claude Code with framework-based prompts (CREATE for the build, RACE/RISE for smaller tasks), then screenshot review loops that caught 9 issues, all fixed. Documented in the AI workflow PDF.</td></tr>
+</table>
+
+<h2>5. Future improvements (roadmap)</h2>
+<table>
+<tr><th>Horizon</th><th>Improvement</th></tr>
+<tr><td>Next (1–2 months)</td><td>Real OAuth integrations; write-back for Assign/Done; thumbs up/down on ranking; "Ask WorkRadar" natural-language questions over the team's work.</td></tr>
+<tr><td>Soon (3–6 months)</td><td>Slack/email morning digest; per-team weight tuning; meeting prep ("what do I need to know before my 1:1 with Arjun?"); calendar-aware brief.</td></tr>
+<tr><td>Later</td><td>Director roll-up across teams; risk prediction (items likely to slip); learning-to-rank from actions; mobile app.</td></tr>
+</table>
+</body></html>
