@@ -1,5 +1,7 @@
 # WorkRadar
 
+**Live demo:** https://workradar-one.vercel.app
+
 An AI-powered command center for engineering managers. One screen answers:
 
 - **Top work for today**: one ranked list across Jira, GitHub, Slack and Email
@@ -11,7 +13,7 @@ Without opening four tools.
 
 ## Deploy
 
-Deploys to Vercel as a static Vite site (`vercel.json` is included): import this repo at vercel.com/new, or run `npx vercel --prod`. No environment variables are needed.
+Live at https://workradar-one.vercel.app. Vercel is linked to this repo, so every push to `main` redeploys automatically (`vercel.json` holds the build settings; no environment variables are needed).
 
 ## Run it
 
