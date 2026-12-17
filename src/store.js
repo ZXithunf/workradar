@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { buildMockItems } from './data/mock.js';
 import { applyLiveStep } from './data/liveEvents.js';
+import { syncClock } from './clock.js';
 
 const KEY = 'workradar.v2';
 const H = 3600_000;
@@ -80,6 +81,7 @@ function scheduleLive(delay = LIVE_EVERY_MS) {
   if (!state.live || state.workspace !== 'demo') return;
   liveTimer = setTimeout(() => {
     if (document.hidden) return scheduleLive(3000);
+    syncClock();
     const r = applyLiveStep(state.items, state.liveStep);
     set((s) => ({
       items: r.items,

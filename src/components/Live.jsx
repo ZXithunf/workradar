@@ -99,9 +99,6 @@ export function ActivityChart({ enriched }) {
 /** ⌘K command palette: jump to items, pages and actions. */
 export function CommandPalette({ enriched }) {
   const open = useStore((s) => s.palette);
-  const [q, setQ] = useState('');
-  const [sel, setSel] = useState(0);
-  const inputRef = useRef();
   useEffect(() => {
     const k = (e) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); actions.openPalette(!open); }
@@ -109,7 +106,13 @@ export function CommandPalette({ enriched }) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open]);
-  useEffect(() => { if (open) { setQ(''); setSel(0); setTimeout(() => inputRef.current?.focus(), 0); } }, [open]);
+  // Mounting a fresh body on each open resets the query and selection.
+  return open ? <PaletteBody enriched={enriched} /> : null;
+}
+
+function PaletteBody({ enriched }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
 
   const commands = useMemo(() => [
     { id: 'go-dash', label: 'Go to Dashboard', icon: 'home', run: () => navigate('/') },
@@ -127,14 +130,13 @@ export function CommandPalette({ enriched }) {
     ...enriched.filter((i) => !ql || i.id.toLowerCase().includes(ql) || i.title.toLowerCase().includes(ql)).slice(0, ql ? 8 : 5)
       .map((i) => ({ id: i.id, label: shortTitle(i), sub: i.id, source: i.source, group: 'Work items', run: () => navigate(`/item/${i.id}`) })),
   ];
-  if (!open) return null;
   const run = (r) => { actions.openPalette(false); r.run(); };
   return (
     <div className="palette-bg" onMouseDown={() => actions.openPalette(false)}>
       <div className="palette" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="Command palette">
         <div className="palette-in">
           <Icon name="search" size={18} />
-          <input ref={inputRef} value={q} placeholder="Type a command or search work…" onChange={(e) => { setQ(e.target.value); setSel(0); }}
+          <input autoFocus value={q} placeholder="Type a command or search work…" onChange={(e) => { setQ(e.target.value); setSel(0); }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
               else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }

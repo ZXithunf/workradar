@@ -1,3 +1,4 @@
+import { useNow } from '../clock.js';
 import { Avatar, ItemActions, ScoreBadge, SevPill, SourceBadge, StatusPill, Icon } from './ui.jsx';
 import { fmtAgo, fmtDue, personName } from '../ai/engine.js';
 import { navigate } from '../router.js';
@@ -9,9 +10,10 @@ export function highlight(text, words) {
 }
 
 export default function ItemRow({ item, selected, words, showReasons = true, onFocus }) {
+  const now = useNow();
   return (
     <div
-      className={`row ${selected ? 'is-selected' : ''} ${item.status === 'done' ? 'is-done' : ''} ${item.freshAt && Date.now() - item.freshAt < 20000 ? 'is-fresh' : ''}`}
+      className={`row ${selected ? 'is-selected' : ''} ${item.status === 'done' ? 'is-done' : ''} ${item.freshAt && now - item.freshAt < 20000 ? 'is-fresh' : ''}`}
       role="button" tabIndex={0}
       onClick={() => navigate(`/item/${item.id}`)}
       onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && navigate(`/item/${item.id}`)}
@@ -23,12 +25,12 @@ export default function ItemRow({ item, selected, words, showReasons = true, onF
         <div className="row-meta">
           <SourceBadge source={item.source} />
           <span className="mono">{item.id}</span>
-          {item.freshAt && Date.now() - item.freshAt < 5 * 60000 && <span className="pill pill-new">Updated</span>}
+          {item.freshAt && now - item.freshAt < 5 * 60000 && <span className="pill pill-new">Updated</span>}
           <SevPill sev={item.severity} />
           <StatusPill status={item.status} />
           {item.snoozed && <span className="pill pill-snoozed"><Icon name="clock" size={12} /> Snoozed</span>}
           <span className="muted">· {fmtAgo(item.updatedAt)}</span>
-          {item.dueAt && item.status !== 'done' && <span className={`muted ${item.dueAt - Date.now() < 8 * 36e5 ? 'text-warn' : ''}`}>· {fmtDue(item.dueAt)}</span>}
+          {item.dueAt && item.status !== 'done' && <span className={`muted ${item.dueAt - now < 8 * 36e5 ? 'text-warn' : ''}`}>· {fmtDue(item.dueAt)}</span>}
         </div>
         <div className="row-title">{highlight(item.title, words)}</div>
         {item.blockedBy && item.status !== 'done' && (

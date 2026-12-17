@@ -17,7 +17,8 @@ export default function Search({ enriched }) {
   const { query } = useRoute();
   const [q, setQ] = useState(query.q || '');
   const ref = useRef();
-  useEffect(() => { setQ(query.q || ''); }, [query.q]);
+  const [urlQ, setUrlQ] = useState(query.q);
+  if (urlQ !== query.q) { setUrlQ(query.q); setQ(query.q || ''); } // navigated to a new ?q=
   useEffect(() => { ref.current?.focus(); }, []);
 
   const parsed = parseQuery(q);

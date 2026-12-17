@@ -1,3 +1,4 @@
+import { useNow } from '../clock.js';
 import { useEffect, useState } from 'react';
 import { Avatar, Card, CountUp, EmptyState, Icon, ScoreBadge, SourceBadge } from '../components/ui.jsx';
 import { ActivityChart } from '../components/Live.jsx';
@@ -83,12 +84,13 @@ function Stat({ label, value, tone, onClick, sub, icon }) {
 }
 
 export default function Dashboard({ enriched }) {
+  const now = useNow();
   const open = enriched.filter((i) => i.status !== 'done' && !i.snoozed);
   const nowItems = dedupeLinked(open.filter((i) => i.bucket === 'now'));
   const blocked = blockedPeople(enriched);
   const events = happenedToday(enriched).slice(0, 14);
-  const shipped = enriched.filter((i) => i.status === 'done' && i.doneAt && Date.now() - i.doneAt < 12 * 36e5);
-  const dueToday = open.filter((i) => i.dueAt && i.dueAt - Date.now() < 24 * 36e5);
+  const shipped = enriched.filter((i) => i.status === 'done' && i.doneAt && now - i.doneAt < 12 * 36e5);
+  const dueToday = open.filter((i) => i.dueAt && i.dueAt - now < 24 * 36e5);
   const top = dedupeLinked(open).slice(0, 5);
 
   if (!enriched.length) return (
@@ -131,7 +133,7 @@ export default function Dashboard({ enriched }) {
           {top.length ? (
             <ol className="toplist">
               {top.map((i) => (
-                <li key={i.id} className={i.freshAt && Date.now() - i.freshAt < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${i.id}`)}>
+                <li key={i.id} className={i.freshAt && now - i.freshAt < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${i.id}`)}>
                   <ScoreBadge score={i.score} bucket={i.bucket} />
                   <div>
                     <div className="toplist-t">{shortTitle(i)}</div>
@@ -170,7 +172,7 @@ export default function Dashboard({ enriched }) {
       <Card title="What happened today" icon="clock">
         <ul className="timeline timeline-scroll">
           {events.map((e, idx) => (
-            <li key={e.at + e.item.id + idx} className={Date.now() - e.at < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${e.item.id}`)}>
+            <li key={e.at + e.item.id + idx} className={now - e.at < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${e.item.id}`)}>
               <span className="tl-time">{new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
               <SourceBadge source={e.source} />
               <span><b>{e.actor}</b> {e.text} <span className="muted mono">· {e.item.id}</span></span>

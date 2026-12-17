@@ -25,9 +25,13 @@ const EMPTY = {
 export default function Feed({ enriched }) {
   const { query } = useRoute();
   const tab = query.tab || 'now';
-  const [source, setSource] = useState('all');
-  const [person, setPerson] = useState('all');
-  const [sel, setSel] = useState(0);
+  const [source, setSourceRaw] = useState('all');
+  const [person, setPersonRaw] = useState('all');
+  const [rawSel, setSel] = useState(0);
+  const [selTab, setSelTab] = useState(tab);
+  if (selTab !== tab) { setSelTab(tab); setSel(0); } // new tab: start at the top
+  const setSource = (v) => { setSourceRaw(v); setSel(0); };
+  const setPerson = (v) => { setPersonRaw(v); setSel(0); };
 
   const list = useMemo(() => {
     const t = TABS.find((x) => x.id === tab) || TABS[0];
@@ -36,16 +40,15 @@ export default function Feed({ enriched }) {
       .filter((i) => person === 'all' || (person === 'none' ? !i.assignee : i.assignee === person));
   }, [enriched, tab, source, person]);
 
-  useEffect(() => setSel(0), [tab, source, person]);
-  useEffect(() => { if (sel >= list.length && list.length) setSel(list.length - 1); }, [list.length, sel]);
+  const sel = Math.min(rawSel, Math.max(0, list.length - 1)); // stay in range as items leave the list
 
   // Keyboard triage: j/k move, Enter open, e done, s snooze 3h.
   useEffect(() => {
     const onKey = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       const cur = list[sel];
-      if (e.key === 'j') setSel((s) => Math.min(list.length - 1, s + 1));
-      else if (e.key === 'k') setSel((s) => Math.max(0, s - 1));
+      if (e.key === 'j') setSel(Math.min(list.length - 1, sel + 1));
+      else if (e.key === 'k') setSel(Math.max(0, sel - 1));
       else if (e.key === 'Enter' && cur && document.activeElement === document.body) navigate(`/item/${cur.id}`);
       else if (e.key === 'e' && cur && cur.status !== 'done') actions.markDone(cur.id);
       else if (e.key === 's' && cur && !cur.snoozed && cur.status !== 'done') { const o = snoozeOptions()[0]; actions.snooze(cur.id, o.until, o.label); }

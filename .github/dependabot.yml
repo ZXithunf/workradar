@@ -5,7 +5,13 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     groups:
-      dev-dependencies: { dependency-type: development }
+      # react and react-dom must always move together (react-dom pins react as a peer).
+      react:
+        patterns: ["react", "react-dom"]
+      # Small, safe updates arrive as one PR; each major upgrade gets its own PR
+      # so a breaking change is easy to spot when CI fails.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

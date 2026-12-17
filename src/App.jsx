@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNow } from './clock.js';
 import { Icon, Toast, EmptyState } from './components/ui.jsx';
 import { LiveControl, CommandPalette } from './components/Live.jsx';
 import { enrich } from './ai/engine.js';
@@ -12,14 +13,10 @@ import Search from './pages/Search.jsx';
 import Team from './pages/Team.jsx';
 import Settings from './pages/Settings.jsx';
 
-function useTick(ms = 30_000) {
-  const [, set] = useState(0);
-  useEffect(() => { const t = setInterval(() => set((x) => x + 1), ms); return () => clearInterval(t); }, [ms]);
-}
-
 function Sidebar({ counts, path }) {
   const sync = useStore((s) => s.sync);
   const lastSync = useStore((s) => s.lastSync);
+  const now = useNow();
   const nav = [
     { to: '/', icon: 'home', label: 'Dashboard' },
     { to: '/feed', icon: 'list', label: 'Priority feed', count: counts.now },
@@ -48,7 +45,7 @@ function Sidebar({ counts, path }) {
             <span className="muted small ml-auto">{sync[s.id] === 'error' ? 'failed' : sync[s.id] === 'syncing' ? 'syncing…' : 'live'}</span>
           </div>
         ))}
-        <div className="muted small">Last sync {Math.max(1, Math.round((Date.now() - lastSync) / 60000))}m ago</div>
+        <div className="muted small">Last sync {Math.max(1, Math.round((now - lastSync) / 60000))}m ago</div>
         <a href="#/settings" className={`nav ${path === '/settings' ? 'is-active' : ''}`}><Icon name="settings" /> Settings</a>
         <div className="me"><span className="avatar" style={{ background: '#111827', width: 28, height: 28, fontSize: 11 }}>PN</span><div><b>{MANAGER.name}</b><div className="muted small">Eng. Manager</div></div></div>
       </div>
@@ -97,13 +94,12 @@ function SyncBanner() {
 }
 
 export default function App() {
-  useTick(10_000);
   const { path } = useRoute();
   const items = useStore((s) => s.items);
   const workspace = useStore((s) => s.workspace);
-  const minute = Math.floor(Date.now() / 60000);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` re-scores items as due dates approach
-  const enriched = useMemo(() => enrich(workspace === 'empty' ? [] : items), [items, workspace, minute]);
+  // Re-score once a minute so due dates and blocked time keep counting up.
+  const minute = Math.floor(useNow() / 60000) * 60000;
+  const enriched = useMemo(() => enrich(workspace === 'empty' ? [] : items, minute), [items, workspace, minute]);
   const counts = {
     now: enriched.filter((i) => i.status !== 'done' && !i.snoozed && i.bucket === 'now').length,
     blocked: new Set(enriched.filter((i) => i.status !== 'done' && !i.snoozed && (i.status === 'blocked' || i.blockedBy) && i.assignee).map((i) => i.assignee)).size,

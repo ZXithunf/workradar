@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: remote || 'http://localhost:4173',
     trace: 'off',
     screenshot: 'only-on-failure',
+    // Optional: use an already-installed Chromium instead of the one `playwright install` downloads.
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
     extraHTTPHeaders: bypass ? { 'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' } : undefined,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
