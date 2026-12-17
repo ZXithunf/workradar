@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Avatar, Card, EmptyState, Icon, ScoreBadge, SourceBadge } from '../components/ui.jsx';
+import { Avatar, Card, CountUp, EmptyState, Icon, ScoreBadge, SourceBadge } from '../components/ui.jsx';
+import { ActivityChart } from '../components/Live.jsx';
 import { blockedPeople, dedupeLinked, fmtAgo, firstName, happenedToday, localBrief, personName, shortTitle } from '../ai/engine.js';
 import { claudeBrief } from '../ai/claude.js';
 import { actions, useStore } from '../store.js';
@@ -31,7 +32,7 @@ function BriefCard({ enriched }) {
   const stale = llm && enriched.some((i) => i.updatedAt > llm.generatedAt);
 
   return (
-    <section className="card brief">
+    <section className={`card brief ${state === 'loading' ? 'is-loading' : ''}`}>
       <header className="card-h">
         <h2><Icon name="sparkle" /> AI daily brief</h2>
         <div className="brief-meta">
@@ -46,11 +47,12 @@ function BriefCard({ enriched }) {
       </header>
       {state === 'error' && <div className="banner banner-warn"><Icon name="alert" /> Claude couldn't write the brief ({err}). Showing the local brief instead.</div>}
       {stale && <div className="banner banner-info"><Icon name="refresh" /> You've changed items since this brief was written. <button className="link" onClick={run}>Regenerate</button></div>}
+      {state === 'loading' && <div className="ai-progress" />}
       {state === 'loading' && !llm ? (
         <div className="skeleton-wrap">{[90, 70, 80, 60].map((w, i) => <div key={i} className="skeleton" style={{ width: `${w}%` }} />)}</div>
       ) : (
         <div className="brief-body">
-          <p className="brief-headline">{brief.headline}</p>
+          <p className="brief-headline" key={brief.headline}>{brief.headline}</p>
           <div className="brief-cols">
             <div>
               <h4><span className="dot dot-now" /> Needs you now</h4>
@@ -70,11 +72,11 @@ function BriefCard({ enriched }) {
   );
 }
 
-function Stat({ label, value, tone, onClick, sub }) {
+function Stat({ label, value, tone, onClick, sub, icon }) {
   return (
     <button className={`stat stat-${tone}`} onClick={onClick}>
-      <span className="stat-v">{value}</span>
-      <span className="stat-l">{label}</span>
+      <span className="stat-top"><span className="stat-l">{label}</span><span className="stat-ic"><Icon name={icon} size={16} /></span></span>
+      <span className="stat-v"><CountUp value={value} /></span>
       {sub && <span className="stat-s">{sub}</span>}
     </button>
   );
@@ -84,7 +86,7 @@ export default function Dashboard({ enriched }) {
   const open = enriched.filter((i) => i.status !== 'done' && !i.snoozed);
   const nowItems = dedupeLinked(open.filter((i) => i.bucket === 'now'));
   const blocked = blockedPeople(enriched);
-  const events = happenedToday(enriched).slice(0, 9);
+  const events = happenedToday(enriched).slice(0, 14);
   const shipped = enriched.filter((i) => i.status === 'done' && i.doneAt && Date.now() - i.doneAt < 12 * 36e5);
   const dueToday = open.filter((i) => i.dueAt && i.dueAt - Date.now() < 24 * 36e5);
   const top = dedupeLinked(open).slice(0, 5);
@@ -100,18 +102,26 @@ export default function Dashboard({ enriched }) {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div>
-          <h1 className="page-title">{greeting()}, {MANAGER.first}</h1>
-          <p className="muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · Payments &amp; Platform team · 6 people</p>
+      <section className="hero">
+        <div className="hero-radar" aria-hidden="true"><span className="ring r1" /><span className="ring r2" /><span className="ring r3" /><span className="hero-sweep" />
+          {nowItems.slice(0, 5).map((i, k) => <span key={i.id} className="blip" style={{ '--a': `${k * 67 + 20}deg`, '--d': `${40 + (100 - i.score) * 2}px` }} />)}
         </div>
-      </div>
+        <div className="hero-text">
+          <p className="hero-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · Payments &amp; Platform · 6 people</p>
+          <h1>{greeting()}, {MANAGER.first}</h1>
+          <p className="hero-sub">{nowItems.length ? <>You have <b>{nowItems.length} {nowItems.length === 1 ? 'thing' : 'things'}</b> to act on and <b>{blocked.length} {blocked.length === 1 ? 'person' : 'people'}</b> waiting on someone.</> : 'Nothing needs you right now. Your team is moving.'}</p>
+          <div className="hero-actions">
+            <button className="btn btn-hero" onClick={() => navigate('/feed?tab=now')}><Icon name="zap" /> Start triage</button>
+            <button className="btn btn-hero-ghost" onClick={() => navigate('/team')}><Icon name="users" /> Unblock people</button>
+          </div>
+        </div>
+      </section>
 
       <div className="stats">
-        <Stat label="Need you now" value={nowItems.length} tone="now" onClick={() => navigate('/feed?tab=now')} sub={`${open.filter((i) => i.bucket === 'now').length} feed items, linked ones grouped`} />
-        <Stat label="People blocked" value={blocked.length} tone="blocked" onClick={() => navigate('/team')} sub={blocked.map((b) => firstName(b.person)).join(', ') || '—'} />
-        <Stat label="Due in 24h" value={dueToday.length} tone="due" onClick={() => navigate('/search?q=due:today')} />
-        <Stat label="Shipped today" value={shipped.length} tone="good" onClick={() => navigate('/feed?tab=done')} />
+        <Stat icon="zap" label="Need you now" value={nowItems.length} tone="now" onClick={() => navigate('/feed?tab=now')} sub={`${open.filter((i) => i.bucket === 'now').length} feed items, linked ones grouped`} />
+        <Stat icon="block" label="People blocked" value={blocked.length} tone="blocked" onClick={() => navigate('/team')} sub={blocked.map((b) => firstName(b.person)).join(', ') || 'Nobody'} />
+        <Stat icon="clock" label="Due in 24h" value={dueToday.length} tone="due" onClick={() => navigate('/search?q=due:today')} sub="across all sources" />
+        <Stat icon="ship" label="Shipped today" value={shipped.length} tone="good" onClick={() => navigate('/feed?tab=done')} sub="closed, merged or released" />
       </div>
 
       <BriefCard enriched={enriched} />
@@ -121,7 +131,7 @@ export default function Dashboard({ enriched }) {
           {top.length ? (
             <ol className="toplist">
               {top.map((i) => (
-                <li key={i.id} onClick={() => navigate(`/item/${i.id}`)}>
+                <li key={i.id} className={i.freshAt && Date.now() - i.freshAt < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${i.id}`)}>
                   <ScoreBadge score={i.score} bucket={i.bucket} />
                   <div>
                     <div className="toplist-t">{shortTitle(i)}</div>
@@ -155,10 +165,12 @@ export default function Dashboard({ enriched }) {
         </Card>
       </div>
 
+      <div className="grid-2 grid-2-even">
+      <Card title="Activity today" icon="chart"><ActivityChart enriched={enriched} /></Card>
       <Card title="What happened today" icon="clock">
-        <ul className="timeline">
+        <ul className="timeline timeline-scroll">
           {events.map((e, idx) => (
-            <li key={idx} onClick={() => navigate(`/item/${e.item.id}`)}>
+            <li key={e.at + e.item.id + idx} className={Date.now() - e.at < 20000 ? 'is-fresh' : ''} onClick={() => navigate(`/item/${e.item.id}`)}>
               <span className="tl-time">{new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
               <SourceBadge source={e.source} />
               <span><b>{e.actor}</b> {e.text} <span className="muted mono">· {e.item.id}</span></span>
@@ -166,6 +178,7 @@ export default function Dashboard({ enriched }) {
           ))}
         </ul>
       </Card>
+      </div>
     </div>
   );
 }

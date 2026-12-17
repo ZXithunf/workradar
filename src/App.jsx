@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Toast, EmptyState } from './components/ui.jsx';
+import { LiveControl, CommandPalette } from './components/Live.jsx';
 import { enrich } from './ai/engine.js';
 import { actions, useStore } from './store.js';
 import { navigate, useRoute } from './router.js';
@@ -28,7 +29,9 @@ function Sidebar({ counts, path }) {
   const active = (to) => (to === '/' ? path === '/' : path.startsWith(to) || (to === '/feed' && path.startsWith('/item')));
   return (
     <aside className="sidebar">
-      <a className="brand" href="#/"><span className="brand-mark"><Icon name="radar" size={18} /></span> WorkRadar</a>
+      <a className="brand" href="#/">
+        <span className="brand-mark"><span className="sweep" /><Icon name="radar" size={18} /></span> WorkRadar
+      </a>
       <nav>
         {nav.map((n) => (
           <a key={n.to} href={`#${n.to}`} className={`nav ${active(n.to) ? 'is-active' : ''}`}>
@@ -54,11 +57,12 @@ function Sidebar({ counts, path }) {
 }
 
 function Topbar() {
+  const theme = useStore((s) => s.theme);
   const [q, setQ] = useState('');
   const ref = useRef();
   useEffect(() => {
     const k = (e) => {
-      if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
         e.preventDefault(); ref.current?.focus();
       }
     };
@@ -71,6 +75,9 @@ function Topbar() {
         <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search everything…" aria-label="Search" />
         <kbd>/</kbd>
       </form>
+      <LiveControl />
+      <button className="btn btn-icon" onClick={() => actions.openPalette(true)} title="Command palette (⌘K)"><Icon name="command" /></button>
+      <button className="btn btn-icon" onClick={actions.toggleTheme} title="Toggle dark mode" aria-label="Toggle dark mode"><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
     </div>
   );
 }
@@ -90,11 +97,13 @@ function SyncBanner() {
 }
 
 export default function App() {
-  useTick();
+  useTick(10_000);
   const { path } = useRoute();
   const items = useStore((s) => s.items);
   const workspace = useStore((s) => s.workspace);
-  const enriched = useMemo(() => enrich(workspace === 'empty' ? [] : items), [items, workspace, Date.now() / 60000 | 0]);
+  const minute = Math.floor(Date.now() / 60000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` re-scores items as due dates approach
+  const enriched = useMemo(() => enrich(workspace === 'empty' ? [] : items), [items, workspace, minute]);
   const counts = {
     now: enriched.filter((i) => i.status !== 'done' && !i.snoozed && i.bucket === 'now').length,
     blocked: new Set(enriched.filter((i) => i.status !== 'done' && !i.snoozed && (i.status === 'blocked' || i.blockedBy) && i.assignee).map((i) => i.assignee)).size,
@@ -124,6 +133,7 @@ export default function App() {
         {page}
       </main>
       <Toast />
+      <CommandPalette enriched={enriched} />
     </div>
   );
 }

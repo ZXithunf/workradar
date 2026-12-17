@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ItemRow from '../components/ItemRow.jsx';
 import { EmptyState, Icon } from '../components/ui.jsx';
 import { parseQuery, searchItems } from '../ai/engine.js';
-import { navigate, useRoute } from '../router.js';
+import { useRoute } from '../router.js';
 
 const SUGGESTIONS = [
   { q: 'blocked', d: 'Everything that is blocked' },

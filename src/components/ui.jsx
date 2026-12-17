@@ -25,6 +25,14 @@ const PATHS = {
   wifiOff: 'M1 1l22 22M16.7 11.1A11 11 0 0 1 19 12.6M5 12.6a11 11 0 0 1 5.2-2.5M10.7 5A16 16 0 0 1 22.6 9M1.4 9a16 16 0 0 1 4.7-3M8.5 16.1a5 5 0 0 1 7 0M12 20h.01',
   link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
   undo: 'M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+  play: 'M5 3l14 9-14 9V3z',
+  command: 'M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 0 0 0-6z',
+  chart: 'M3 3v18h18M7 16v-4M12 16V8M17 16v-7',
+  trend: 'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
 };
 export function Icon({ name, size = 16, className = '', style }) {
   return (
@@ -50,8 +58,36 @@ export function SourceBadge({ source, withLabel = false }) {
   );
 }
 
-export function ScoreBadge({ score, bucket }) {
-  return <span className={`score score-${bucket}`} title="WorkRadar priority score (0–100)">{score}</span>;
+export function ScoreBadge({ score, bucket, size = 40 }) {
+  const r = (size - 6) / 2, c = 2 * Math.PI * r, pct = Math.min(100, score) / 100;
+  return (
+    <span className={`score score-${bucket}`} style={{ width: size, height: size }} title={`Priority score ${score}/100`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} className="score-track" />
+        <circle cx={size / 2} cy={size / 2} r={r} className="score-arc" strokeDasharray={`${c * pct} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </svg>
+      <b>{score}</b>
+    </span>
+  );
+}
+
+/** Animates a number from its previous value. */
+export function CountUp({ value, ms = 700 }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = performance.now(), a = from.current, b = value;
+    if (a === b) return;
+    let raf;
+    const tick = (t) => {
+      const k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3);
+      setShown(Math.round(a + (b - a) * e));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = b;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{shown}</>;
 }
 
 const STATUS_LABEL = { open: 'Open', in_progress: 'In progress', blocked: 'Blocked', done: 'Done' };
@@ -115,8 +151,8 @@ export function Toast() {
   const t = useStore((s) => s.toast);
   if (!t) return null;
   return (
-    <div className="toast" role="status" key={t.id}>
-      <Icon name="check" /> <span>{t.msg}</span>
+    <div className={`toast toast-${t.kind || 'ok'}`} role="status" key={t.id}>
+      {t.kind === 'live' ? <span className="live-dot" /> : <Icon name="check" />} <span>{t.msg}</span>
       {t.undoable && <button className="toast-undo" onClick={actions.undo}>Undo</button>}
       <button className="toast-x" onClick={actions.dismissToast} aria-label="Dismiss"><Icon name="x" size={14} /></button>
     </div>

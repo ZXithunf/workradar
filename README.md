@@ -11,9 +11,26 @@ An AI-powered command center for engineering managers. One screen answers:
 
 Without opening four tools.
 
-## Deploy
+## CI/CD
 
-Live at https://workradar-one.vercel.app. Vercel is linked to this repo, so every push to `main` redeploys automatically (`vercel.json` holds the build settings; no environment variables are needed).
+```
+push / PR ──► GitHub Actions CI ──► lint ─► unit tests ─► build ─► e2e (Playwright)
+   │
+   └──────► Vercel ──► preview deploy (branches) / production deploy (main)
+                           │
+                           └──► deployment_status ──► post-deploy smoke test on the live URL
+```
+
+| Piece | File | What it does |
+|---|---|---|
+| CI | `.github/workflows/ci.yml` | On every push to `main` and every PR: ESLint, 21 Vitest unit tests (scoring, buckets, linked-item grouping, search operators, live events), production and single-file builds (uploaded as an artifact), then 7 Playwright tests against `vite preview` |
+| CD | Vercel Git integration + `vercel.json` | Every branch gets a preview URL; merging to `main` deploys to production |
+| Post-deploy | `.github/workflows/post-deploy.yml` | When Vercel reports a successful deployment, runs the Playwright suite against it (production always; previews when the `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret is set, because previews are behind Vercel Authentication) |
+| Updates | `.github/dependabot.yml` | Weekly npm and monthly Actions update PRs |
+
+To make CI a merge gate, turn on branch protection for `main` and require the **Lint, unit tests, build** and **End-to-end (Playwright)** checks.
+
+Run the same checks locally: `npm run ci` (lint + unit + build) and `npm run test:e2e`.
 
 ## Run it
 
@@ -28,6 +45,7 @@ Open http://localhost:5173. Other commands:
 |---|---|
 | `npm run build` | Static site in `dist/` |
 | `npm run build:single` | One self-contained `dist-single/index.html` (easy to share) |
+| `npm run lint` / `npm test` / `npm run test:e2e` | ESLint / Vitest unit tests / Playwright e2e |
 | `node scripts/build-docs.cjs` | Re-renders the PDFs in `docs/` from `docs/src/*.html` |
 
 ## Features (MVP)
@@ -40,6 +58,8 @@ Open http://localhost:5173. Other commands:
 | Search | Full text + operators: `p0` `@name` `from:slack` `blocked` `unassigned` `due:today` `is:done` `mine` |
 | Team | Blocked people and bottlenecks |
 | Actions | **Assign**, **Mark done**, **Snooze** (3h / tomorrow / next Monday), all with **Undo** |
+| Live updates | Simulated real-time stream: new events arrive every ~14s, re-rank the feed, flash the changed rows, show in a ticker, bell and toast. Pause from the **Live** pill |
+| Polish | Light and dark themes, ⌘K / Ctrl+K command palette, animated radar hero, score rings, count-up KPIs, hourly activity chart (with table view), reduced-motion support |
 | States | Empty, no results, source sync error, full outage, not found |
 
 Press `/` anywhere to search. Settings → *Demo controls* triggers the error and empty states.
@@ -69,8 +89,12 @@ src/
   ai/engine.js      scoring, brief, search (local AI engine)
   ai/claude.js      Claude daily brief (optional)
   data/mock.js      mock team + 24 work items
+  data/liveEvents.js scripted real-time events
   store.js          state, actions, undo, persistence
   pages/            Dashboard, Feed, Detail, Search, Team, Settings
-  components/       UI kit, ItemRow
+  components/       UI kit, ItemRow, Live (ticker, chart, palette)
+tests/unit/         Vitest
+tests/e2e/          Playwright
+.github/workflows/  CI and post-deploy
 docs/               PDFs, HTML sources, screenshots
 ```

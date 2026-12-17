@@ -11,7 +11,7 @@ export function highlight(text, words) {
 export default function ItemRow({ item, selected, words, showReasons = true, onFocus }) {
   return (
     <div
-      className={`row ${selected ? 'is-selected' : ''} ${item.status === 'done' ? 'is-done' : ''}`}
+      className={`row ${selected ? 'is-selected' : ''} ${item.status === 'done' ? 'is-done' : ''} ${item.freshAt && Date.now() - item.freshAt < 20000 ? 'is-fresh' : ''}`}
       role="button" tabIndex={0}
       onClick={() => navigate(`/item/${item.id}`)}
       onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && navigate(`/item/${item.id}`)}
@@ -23,6 +23,7 @@ export default function ItemRow({ item, selected, words, showReasons = true, onF
         <div className="row-meta">
           <SourceBadge source={item.source} />
           <span className="mono">{item.id}</span>
+          {item.freshAt && Date.now() - item.freshAt < 5 * 60000 && <span className="pill pill-new">Updated</span>}
           <SevPill sev={item.severity} />
           <StatusPill status={item.status} />
           {item.snoozed && <span className="pill pill-snoozed"><Icon name="clock" size={12} /> Snoozed</span>}

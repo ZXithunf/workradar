@@ -1,0 +1,46 @@
+name: Post-deploy smoke test
+
+# Vercel deploys every push (main → production, other branches → preview)
+# and reports back to GitHub. This runs the e2e suite against the live URL.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    env:
+      PRODUCTION: ${{ github.event.deployment.environment == 'Production' }}
+      HAS_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
+    steps:
+      - name: Pick the URL to test
+        id: url
+        run: |
+          if [ "$PRODUCTION" = "true" ]; then
+            echo "base=https://workradar-one.vercel.app" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_BYPASS" = "true" ]; then
+            echo "base=${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "Preview deployments are behind Vercel Authentication; add VERCEL_AUTOMATION_BYPASS_SECRET to test them." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.url.outputs.base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - if: steps.url.outputs.base
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.url.outputs.base
+        run: npm ci && npx playwright install --with-deps chromium
+      - if: steps.url.outputs.base
+        run: npm run test:e2e
+        env:
+          BASE_URL: ${{ steps.url.outputs.base }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - if: steps.url.outputs.base
+        run: echo "Smoke tests passed against ${{ steps.url.outputs.base }}" >> "$GITHUB_STEP_SUMMARY"
