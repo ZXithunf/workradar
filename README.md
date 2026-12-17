@@ -9,6 +9,10 @@ An AI-powered command center for engineering managers. One screen answers:
 
 Without opening four tools.
 
+## Deploy
+
+Deploys to Vercel as a static Vite site (`vercel.json` is included): import this repo at vercel.com/new, or run `npx vercel --prod`. No environment variables are needed.
+
 ## Run it
 
 ```bash
